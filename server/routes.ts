@@ -1,3 +1,4 @@
+import { parseSlotQuery } from "./slot-query";
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
@@ -172,14 +173,11 @@ export async function registerRoutes(
   });
 
   app.get("/api/booked-slots", async (req, res) => {
-    const { date, specialistId } = req.query;
-    if (!date || typeof date !== "string") {
-      return res.status(400).json({ message: "date is required" });
+    const query = parseSlotQuery(req.query.date, req.query.specialistId);
+    if (!query) {
+      return res.status(400).json({ message: "Expected a valid date and a positive specialistId" });
     }
-    if (!specialistId || typeof specialistId !== "string" || isNaN(parseInt(specialistId))) {
-      return res.json([]);
-    }
-    const slots = await storage.getBookedSlots(date, parseInt(specialistId));
+    const slots = await storage.getBookedSlots(query.date, query.specialistId);
     res.json(slots);
   });
 
